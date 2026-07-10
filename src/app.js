@@ -20,7 +20,19 @@ app.use(cookieParser());//take a cookie from request header and parse it and add
 
 
 import userRoutes from "./routes/user.routes.js";
+import videoRoutes from "./routes/video.routes.js";
+import playlistRoutes from "./routes/playlist.routes.js";
+import commentRoutes from "./routes/comment.route.js";
+import tweetRoutes from "./routes/tweet.routes.js";
+import subscriptionRoutes from "./routes/subscription.routes.js";
+import likeRoutes from "./routes/like.route.js";
 
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/videos", videoRoutes);
+app.use("/api/v1/playlists", playlistRoutes);
+app.use("/api/v1/comments", commentRoutes);
+app.use("/api/v1/tweets", tweetRoutes);
+app.use("/api/v1/subscriptions", subscriptionRoutes);
+app.use("/api/v1/likes", likeRoutes);
 
 export default app;
