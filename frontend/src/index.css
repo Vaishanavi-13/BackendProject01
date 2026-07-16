@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-youtube-red: #ff0000;
+  --color-yt-dark-bg: #0f0f0f;
+  --color-yt-dark-surface: #272727;
+  --color-yt-text-primary: #f1f1f1;
+  --color-yt-text-secondary: #aaaaaa;
+}
+
+:root {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--color-yt-text-primary);
+  background-color: var(--color-yt-dark-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-yt-dark-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+#root {
+  min-height: 100vh;
+}
