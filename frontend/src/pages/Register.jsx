@@ -64,7 +64,7 @@ const Register = () => {
             <FiVideo size={28} className="text-white" />
           </div>
           <h2 className="text-2xl font-bold text-white">Create an Account</h2>
-          <p className="text-gray-400 mt-2">Join ViewTube today</p>
+          <p className="text-gray-400 mt-2">Join Streamly today</p>
         </div>
         
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

@@ -31,7 +31,7 @@ const Navbar = ({ toggleSidebar }) => {
           <div className="w-8 h-8 bg-youtube-red rounded-lg flex items-center justify-center">
             <FiVideo size={20} className="text-white" />
           </div>
-          <span className="text-xl font-bold tracking-tight hidden sm:block">ViewTube</span>
+          <span className="text-xl font-bold tracking-tight hidden sm:block">Streamly</span>
         </Link>
       </div>
 

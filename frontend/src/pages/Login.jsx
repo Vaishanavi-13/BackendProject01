@@ -46,7 +46,7 @@ const Login = () => {
           <div className="w-12 h-12 bg-youtube-red rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-red-500/20">
             <FiVideo size={28} className="text-white" />
           </div>
-          <h2 className="text-2xl font-bold text-white">Sign in to ViewTube</h2>
+          <h2 className="text-2xl font-bold text-white">Sign in to Streamly</h2>
           <p className="text-gray-400 mt-2">Welcome back! Please enter your details.</p>
         </div>
         
