@@ -6,7 +6,8 @@ import { createPlaylist,
     updatePlaylistNameAndDescription,
     addVideoToPlaylist,
     removeVideoFromPlaylist,
-    deletePlaylist } from '../controllers/playlist.controller.js';
+    deletePlaylist,
+    getUserPlaylists } from '../controllers/playlist.controller.js';
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.route('/updatePlaylist/:id').put(verifyJWT, updatePlaylistNameAndDescript
 router.route('/addVideoToPlaylist/:playlistId').post(verifyJWT, addVideoToPlaylist);
 router.route('/removeVideoFromPlaylist/:playlistId').delete(verifyJWT, removeVideoFromPlaylist);
 router.route('/deletePlaylist/:id').delete(verifyJWT, deletePlaylist);
+router.route('/user/:userId').get(verifyJWT, getUserPlaylists);
 
 export default router;

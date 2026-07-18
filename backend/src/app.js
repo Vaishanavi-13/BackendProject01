@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import apiError from "./utils/apiError.js";
 
 const app = express();
 const allowedOrigins = [
@@ -41,5 +42,26 @@ app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/tweets", tweetRoutes);
 app.use("/api/v1/subscriptions", subscriptionRoutes);
 app.use("/api/v1/likes", likeRoutes);
+
+// 404 handler for unknown routes
+app.use((req, res, next) => {
+  res.status(404).json({ statuscode: 404, data: null, message: "Route not found", errors: [], success: false });
+});
+
+// Global error handler - formats `apiError` and other errors
+app.use((err, req, res, next) => {
+  if (err instanceof apiError) {
+    return res.status(err.statuscode || 500).json({
+      statuscode: err.statuscode || 500,
+      data: err.data || null,
+      message: err.message || "Something went wrong",
+      errors: err.errors || [],
+      success: err.success === undefined ? false : err.success,
+    });
+  }
+
+  console.error(err);
+  res.status(500).json({ statuscode: 500, data: null, message: "Internal Server Error", errors: [], success: false });
+});
 
 export default app;

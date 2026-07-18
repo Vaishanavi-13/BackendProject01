@@ -1,72 +1,82 @@
 import asyncHandler from '../utils/asyncHandler.js';
-import { Comment } from '../models/comment.model.js';
-import { Video } from '../models/video.model.js';
-import { User } from '../models/user.model.js';
+import { Like } from '../models/like.model.js';
 import apiError from '../utils/apiError.js';
 
-const createLike = asyncHandler(async (req, res) => {
-    const { videoId, commentId, tweetId } = req.body;
+const toggleVideoLike = asyncHandler(async (req, res) => {
+    const { videoId } = req.params;
     const userId = req.user._id;
 
-    let like;
+    const existingLike = await Like.findOne({ video: videoId, likeBy: userId });
 
-    if (videoId) {
-        const video = await Video.findById(videoId);
-        if (!video) {
-            throw new apiError('Video not found');
-        }
-        like = await Like.create({
-            video: videoId,
-            user: userId
-        });
+    if (existingLike) {
+        await Like.findByIdAndDelete(existingLike._id);
+        return res.status(200).json({ message: 'Video unliked successfully', isLiked: false });
+    } else {
+        await Like.create({ video: videoId, likeBy: userId });
+        return res.status(201).json({ message: 'Video liked successfully', isLiked: true });
     }
-    if (commentId) {
-        const comment = await Comment.findById(commentId);
-        if (!comment) {
-            throw new apiError('Comment not found');
-        }
-        like = await Like.create({
-            comment: commentId,
-            user: userId
-        });
-    }
-    if (tweetId) {
-        const tweet = await Tweet.findById(tweetId);
-        if (!tweet) {
-            throw new apiError('Tweet not found');
-        }
-        like = await Like.create({
-            tweet: tweetId,
-            user: userId
-        });
-    }
-
-    res.status(201).json({ message: 'Like created successfully', like });
 });
 
-const getLikes = asyncHandler(async (req, res) => {
-    const likes = await Like.find({ likeBy: req.user._id }).populate('video comment tweet').exec();
-    res.status(200).json({ message: 'Likes fetched successfully', likes });
-});
+const toggleCommentLike = asyncHandler(async (req, res) => {
+    const { commentId } = req.params;
+    const userId = req.user._id;
 
-const getLikeById = asyncHandler(async (req, res) => {
-    const like = await Like.findById(req.params.id).populate('video comment tweet').exec();
-    if (!like) {
-        throw new apiError('Like not found');
+    const existingLike = await Like.findOne({ comment: commentId, likeBy: userId });
+
+    if (existingLike) {
+        await Like.findByIdAndDelete(existingLike._id);
+        return res.status(200).json({ message: 'Comment unliked successfully', isLiked: false });
+    } else {
+        await Like.create({ comment: commentId, likeBy: userId });
+        return res.status(201).json({ message: 'Comment liked successfully', isLiked: true });
     }
-    res.status(200).json({ message: 'Like fetched successfully', like });
 });
 
-const deleteLike = asyncHandler(async (req, res) => {
-    const like = await Like.findById(req.params.id).exec(); 
-    if(!like) throw new apiError('Like Not found');
-    await like.remove();
-    res.status(200).json({ message: 'Like deleted successfully' });
+const toggleTweetLike = asyncHandler(async (req, res) => {
+    const { tweetId } = req.params;
+    const userId = req.user._id;
+
+    const existingLike = await Like.findOne({ tweet: tweetId, likeBy: userId });
+
+    if (existingLike) {
+        await Like.findByIdAndDelete(existingLike._id);
+        return res.status(200).json({ message: 'Tweet unliked successfully', isLiked: false });
+    } else {
+        await Like.create({ tweet: tweetId, likeBy: userId });
+        return res.status(201).json({ message: 'Tweet liked successfully', isLiked: true });
+    }
+});
+
+const getLikedVideos = asyncHandler(async (req, res) => {
+    const likes = await Like.find({ likeBy: req.user._id, video: { $exists: true } })
+        .populate({
+            path: 'video',
+            populate: {
+                path: 'owner',
+                select: 'fullname username avatar'
+            }
+        }).exec();
+    const videos = likes.map(like => like.video).filter(video => video !== null);
+    res.status(200).json({ message: 'Liked videos fetched successfully', videos });
+});
+
+const getLikedComments = asyncHandler(async (req, res) => {
+    const likes = await Like.find({ likeBy: req.user._id, comment: { $exists: true } }).populate('comment').exec();
+    const comments = likes.map(like => like.comment).filter(comment => comment !== null);
+    res.status(200).json({ message: 'Liked comments fetched successfully', comments });
+});
+
+const getLikedTweets = asyncHandler(async (req, res) => {
+    const likes = await Like.find({ likeBy: req.user._id, tweet: { $exists: true } }).populate('tweet').exec();
+    const tweets = likes.map(like => like.tweet).filter(tweet => tweet !== null);
+    res.status(200).json({ message: 'Liked tweets fetched successfully', tweets });
 });
 
 export {
-    createLike,
-    getLikes,
-    getLikeById,
-    deleteLike
+    toggleVideoLike,
+    toggleCommentLike,
+    toggleTweetLike,
+    getLikedVideos,
+    getLikedComments,
+    getLikedTweets
 }

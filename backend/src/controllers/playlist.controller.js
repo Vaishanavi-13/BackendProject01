@@ -1,5 +1,5 @@
 import asyncHandler from "../utils/asyncHandler.js";
-import { PlayList } from "../models/playlist.model.js";
+import { Playlist } from "../models/playlist.model.js";
 import apiError from "../utils/apiError.js";
 
 const createPlaylist = asyncHandler(async (req, res) => {
@@ -7,10 +7,12 @@ const createPlaylist = asyncHandler(async (req, res) => {
     const owner = req.user._id; 
 
     const videos = []; // Initialize an empty array for videos
+    if (req.body.videos && Array.isArray(req.body.videos)) {
         req.body.videos.forEach(video => {
-        const videoId = video._id; // Assuming each video has an _id field
-        videos.push(videoId); // Add the video ID to the videos array
-    })
+            const videoId = video._id || video; 
+            videos.push(videoId); 
+        });
+    }
 
     const playlist = await Playlist.create({
         name,
@@ -23,7 +25,7 @@ const createPlaylist = asyncHandler(async (req, res) => {
 });
 
 const getPlaylists = asyncHandler(async (req, res) => {
-    const playlists = await Playlist.findAll({ owner: req.user._id }).populate('videos').exec();
+    const playlists = await Playlist.find({ owner: req.user._id }).populate('videos').exec();
     res.status(200).json({ message: 'Playlists fetched successfully', playlists });
 });
 
@@ -40,7 +42,7 @@ const updatePlaylistNameAndDescription = asyncHandler(async (req, res) => {
 
 const addVideoToPlaylist = asyncHandler(async (req, res) => {
     const { videoId } = req.body;
-    const playlist = await Playlist.findById(req.params.id).exec();
+    const playlist = await Playlist.findById(req.params.playlistId).exec();
     if (!playlist) {
         throw new apiError('Playlist not found');
     }
@@ -51,7 +53,7 @@ const addVideoToPlaylist = asyncHandler(async (req, res) => {
 
 const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
     const { videoId } = req.body;
-    const playlist = await Playlist.findById(req.params.id).exec();
+    const playlist = await Playlist.findById(req.params.playlistId).exec();
     if (!playlist) {
         throw new apiError('Playlist not found');
     }
@@ -65,6 +67,11 @@ const deletePlaylist = asyncHandler(async (req, res) => {
     res.status(200).json({ message: 'Playlist deleted successfully' });
 });
 
+const getUserPlaylists = asyncHandler(async (req, res) => {
+    const playlists = await Playlist.find({ owner: req.params.userId }).populate('videos').exec();
+    res.status(200).json({ message: 'User playlists fetched successfully', playlists });
+});
+
 export {
     createPlaylist,
     getPlaylists,
@@ -72,5 +79,6 @@ export {
     updatePlaylistNameAndDescription,
     addVideoToPlaylist,
     removeVideoFromPlaylist,
-    deletePlaylist
+    deletePlaylist,
+    getUserPlaylists
 }

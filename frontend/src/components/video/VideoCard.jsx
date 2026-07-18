@@ -37,7 +37,7 @@ const VideoCard = ({ video }) => {
           <div className="text-gray-400 text-sm flex items-center gap-1">
             <span>{video.views || 0} views</span>
             <span className="text-[10px]">•</span>
-            <span>{formatDistanceToNow(new Date(video.createdAt), { addSuffix: true })}</span>
+            <span>{video.createdAt ? formatDistanceToNow(new Date(video.createdAt), { addSuffix: true }) : 'Unknown'}</span>
           </div>
         </div>
       </div>

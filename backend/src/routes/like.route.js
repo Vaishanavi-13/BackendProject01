@@ -1,16 +1,22 @@
 import {Router} from 'express';
 import { verifyJWT } from '../middlewares/auth.middlewares.js';
-import { upload } from '../middlewares/multer.middlewares.js';
-import {  createLike,
-    getLikes,
-    getLikeById,
-    deleteLike } from '../controllers/like.controller.js';
+import {  
+    toggleVideoLike,
+    toggleCommentLike,
+    toggleTweetLike,
+    getLikedVideos,
+    getLikedComments,
+    getLikedTweets 
+} from '../controllers/like.controller.js';
 
 const router = Router();
 
-router.route('/createLike/:videoId/:commentId/:tweetId').post(verifyJWT, createLike);
-router.route('/getLikes').get(verifyJWT, getLikes);
-router.route('/getLike/:id').get(verifyJWT, getLikeById);
-router.route('/deleteLike/:id').delete(verifyJWT, deleteLike);
+router.route('/toggle/v/:videoId').post(verifyJWT, toggleVideoLike);
+router.route('/toggle/c/:commentId').post(verifyJWT, toggleCommentLike);
+router.route('/toggle/t/:tweetId').post(verifyJWT, toggleTweetLike);
+
+router.route('/videos').get(verifyJWT, getLikedVideos);
+router.route('/comments').get(verifyJWT, getLikedComments);
+router.route('/tweets').get(verifyJWT, getLikedTweets);
 
 export default router;

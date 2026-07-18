@@ -7,13 +7,13 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-const uploadToCloudinary = async (localFilepath) => {
+const uploadToCloudinary = async (localFilepath, resourceType = "auto") => {
     try{
 
         if(!localFilepath) return null;
 
         const result = await cloudinary.uploader.upload(localFilepath, {
-            resource_type: "auto",
+            resource_type: resourceType,
         })
 
         

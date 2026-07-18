@@ -1,5 +1,4 @@
 import mongoose from 'mongoose'
-import { refreshAccess } from '../controllers/user.controller';
 
 const likeSchema = new mongoose.Schema({
 

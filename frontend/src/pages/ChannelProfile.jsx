@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/api/axiosInstance';
+import { subscriptionApi } from '@/api/subscriptionApi';
+import toast from 'react-hot-toast';
 import Avatar from '@/components/common/Avatar';
 import Button from '@/components/common/Button';
 import Skeleton from '@/components/common/Skeleton';
@@ -18,6 +21,53 @@ const ChannelProfile = () => {
     queryKey: ['channel', username],
     queryFn: () => fetchChannelProfile(username),
   });
+
+  const [activeTab, setActiveTab] = useState('Videos');
+
+  const { data: videos } = useQuery({
+    queryKey: ['userVideos', channel?._id],
+    queryFn: async () => {
+      const { data } = await api.get(`/videos/user/${channel._id}`);
+      return data.videos;
+    },
+    enabled: !!channel?._id && activeTab === 'Videos'
+  });
+
+  const { data: playlists } = useQuery({
+    queryKey: ['userPlaylists', channel?._id],
+    queryFn: async () => {
+      const { data } = await api.get(`/playlists/user/${channel._id}`);
+      return data.playlists;
+    },
+    enabled: !!channel?._id && activeTab === 'Playlists'
+  });
+
+  const { data: tweets } = useQuery({
+    queryKey: ['userTweets', channel?._id],
+    queryFn: async () => {
+      const { data } = await api.get(`/tweets/user/${channel._id}`);
+      return data.tweets;
+    },
+    enabled: !!channel?._id && activeTab === 'Tweets'
+  });
+
+  const queryClient = useQueryClient();
+
+  const toggleSubscriptionMutation = useMutation({
+    mutationFn: () => subscriptionApi.toggleSubscription(channel?._id),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['channel', username]);
+      toast.success(channel?.isSubscribed ? 'Unsubscribed' : 'Subscribed');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to toggle subscription');
+    },
+  });
+
+  const handleSubscribe = () => {
+    if (!channel?._id) return;
+    toggleSubscriptionMutation.mutate();
+  };
 
   if (isLoading) {
     return (
@@ -70,6 +120,8 @@ const ChannelProfile = () => {
             <Button 
               variant={channel.isSubscribed ? 'secondary' : 'primary'} 
               className="rounded-full px-6 font-bold"
+              onClick={handleSubscribe}
+              isLoading={toggleSubscriptionMutation.isPending}
             >
               {channel.isSubscribed ? 'Subscribed' : 'Subscribe'}
             </Button>
@@ -79,14 +131,78 @@ const ChannelProfile = () => {
 
       {/* Tabs */}
       <div className="w-full max-w-5xl mx-auto mt-8 border-b border-gray-800 flex overflow-x-auto">
-        <button className="px-6 py-3 border-b-2 border-white text-white font-medium">Videos</button>
-        <button className="px-6 py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">Playlists</button>
-        <button className="px-6 py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">Tweets</button>
+        {['Videos', 'Playlists', 'Tweets'].map(tab => (
+          <button 
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-6 py-3 border-b-2 font-medium transition ${
+              activeTab === tab 
+                ? 'border-white text-white' 
+                : 'border-transparent text-gray-400 hover:text-gray-300'
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
-      {/* Videos Section (Placeholder for now) */}
-      <div className="w-full max-w-5xl mx-auto mt-6">
-        <p className="text-gray-500 text-center py-12">Videos will be displayed here.</p>
+      {/* Content Section */}
+      <div className="w-full max-w-5xl mx-auto mt-6 mb-20">
+        {activeTab === 'Videos' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {videos?.length > 0 ? (
+              videos.map(video => (
+                <div key={video._id} className="flex flex-col gap-2 cursor-pointer group">
+                  <div className="w-full aspect-video rounded-xl overflow-hidden bg-gray-800">
+                    <img src={video.thumbnail} alt={video.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                  </div>
+                  <h3 className="text-white font-semibold line-clamp-2">{video.title}</h3>
+                  <p className="text-gray-400 text-sm">{video.views} views</p>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500 text-center py-12 col-span-full">No videos found.</p>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'Playlists' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {playlists?.length > 0 ? (
+              playlists.map(playlist => (
+                <div key={playlist._id} className="flex flex-col gap-2 cursor-pointer group">
+                  <div className="w-full aspect-video rounded-xl overflow-hidden bg-gray-800 flex items-center justify-center">
+                    <span className="text-white font-bold">{playlist.videos?.length || 0} Videos</span>
+                  </div>
+                  <h3 className="text-white font-semibold line-clamp-2">{playlist.name}</h3>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500 text-center py-12 col-span-full">No playlists found.</p>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'Tweets' && (
+          <div className="flex flex-col gap-4">
+            {tweets?.length > 0 ? (
+              tweets.map(tweet => (
+                <div key={tweet._id} className="bg-gray-900 p-4 rounded-xl">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Avatar src={channel.avatar} alt={channel.username} size="sm" />
+                    <div>
+                      <h4 className="text-white font-bold">{channel.fullname}</h4>
+                      <p className="text-gray-400 text-xs">@{channel.username}</p>
+                    </div>
+                  </div>
+                  <p className="text-white">{tweet.content}</p>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500 text-center py-12">No tweets found.</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

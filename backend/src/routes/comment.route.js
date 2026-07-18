@@ -1,15 +1,19 @@
 import { Router } from 'express';
 import { verifyJWT } from '../middlewares/auth.middlewares.js';
-import { createComment,
+import {
+    createComment,
     getComments,
+    getTweetComments,
     getCommentById,
     updateComment,
-    deleteComment } from '../controllers/comment.controller.js';
+    deleteComment
+} from '../controllers/comment.controller.js';
     
 const router = Router();
 
 router.route('/createComment').post(verifyJWT, createComment);
-router.route('/getComments').get(verifyJWT, getComments);
+router.route('/getComments/:videoId').get(verifyJWT, getComments);
+router.route('/getTweetComments/:tweetId').get(verifyJWT, getTweetComments);
 router.route('/getComment/:id').get(verifyJWT, getCommentById);
 router.route('/updateComment/:id').put(verifyJWT, updateComment);
 router.route('/deleteComment/:id').delete(verifyJWT, deleteComment);

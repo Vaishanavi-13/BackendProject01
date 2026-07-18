@@ -51,8 +51,8 @@ const register = asyncHandler(async (req,res) =>{
             throw new apiError(409, "This username or mail already exists")
         }
 
-         const avatarLocalFilePath = req.files?.avatar[0]?.path;
-         const coverImageLocalFilePath = req.files?.coverImage[0]?.path;
+         const avatarLocalFilePath = req.files?.avatar?.[0]?.path;
+         const coverImageLocalFilePath = req.files?.coverImage?.[0]?.path;
 
         if(!avatarLocalFilePath) throw new apiError(400, "Avatar is required");
 
@@ -78,8 +78,8 @@ const register = asyncHandler(async (req,res) =>{
         return res.status(201).json(
             new apiResponse(
             201,
-            checkUser,
-            "User registered successfully"
+            "User registered successfully",
+            checkUser
         )      
     );
         

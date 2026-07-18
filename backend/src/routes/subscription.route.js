@@ -6,7 +6,8 @@ import {  createSubscription,
     getSubscriptionById,
     getSubscribers,
     getSubscriberById,
-    deleteSubscription } from '../controllers/subscription.controller.js';
+    deleteSubscription,
+    toggleSubscription } from '../controllers/subscription.controller.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.route('/getSubscription/:id').get(verifyJWT, getSubscriptionById);
 router.route('/getSubscribers').get(verifyJWT, getSubscribers);
 router.route('/getSubscriber/:id').get(verifyJWT, getSubscriberById);
 router.route('/deleteSubscription/:id').delete(verifyJWT, deleteSubscription);
+router.route('/c/:channelId').post(verifyJWT, toggleSubscription);
 
 export default router;

@@ -42,7 +42,7 @@ const Home = () => {
     );
   }
 
-  if (videos.length === 0) {
+  if (!videos || videos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-96 text-gray-400">
         <FiVideoOff size={48} className="mb-4 text-gray-600" />

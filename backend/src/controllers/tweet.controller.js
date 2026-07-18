@@ -2,6 +2,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import { Tweet } from '../models/tweet.model.js';
 import { User } from '../models/user.model.js';
 import apiError from '../utils/apiError.js';
+import mongoose from 'mongoose';
 
 const createTweet = asyncHandler(async (req, res) => {
     const {content} = req.body;
@@ -12,7 +13,13 @@ const createTweet = asyncHandler(async (req, res) => {
     const tweet = await Tweet.create({
         content,
         owner : req.user._id
-    })
+    });
+
+    res.status(201).json({
+        statuscode : 201, 
+        message: 'Tweet created successfully',
+        tweet
+    });
 });
 
 const editTweet = asyncHandler(async (req, res) => {
@@ -44,7 +51,56 @@ const deleteTweet = asyncHandler(async (req, res) => {
 })
 
 const getTweets = asyncHandler(async (req, res) => {
-    const tweets  = await Tweet.find({owner : req.user._id}).populate('owner').exec();
+    const userId = req.user?._id;
+    const tweets = await Tweet.aggregate([
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner"
+            }
+        },
+        {
+            $unwind: "$owner"
+        },
+        {
+            $lookup: {
+                from: "likes",
+                localField: "_id",
+                foreignField: "tweet",
+                as: "likes"
+            }
+        },
+        {
+            $addFields: {
+                likesCount: { $size: "$likes" },
+                isLiked: {
+                    $cond: {
+                        if: { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] },
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            $project: {
+                content: 1,
+                createdAt: 1,
+                updatedAt: 1,
+                likesCount: 1,
+                isLiked: 1,
+                "owner._id": 1,
+                "owner.username": 1,
+                "owner.fullname": 1,
+                "owner.avatar": 1
+            }
+        },
+        {
+            $sort: { createdAt: -1 }
+        }
+    ]);
     res
     .status(200)
     .json({
@@ -66,10 +122,76 @@ const getTweetById = asyncHandler(async (req, res) => {
     });
 });
 
+const getUserTweets = asyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+    const targetUserId = req.params.userId;
+
+    const tweets = await Tweet.aggregate([
+        {
+            $match: {
+                owner: new mongoose.Types.ObjectId(targetUserId)
+            }
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner"
+            }
+        },
+        {
+            $unwind: "$owner"
+        },
+        {
+            $lookup: {
+                from: "likes",
+                localField: "_id",
+                foreignField: "tweet",
+                as: "likes"
+            }
+        },
+        {
+            $addFields: {
+                likesCount: { $size: "$likes" },
+                isLiked: {
+                    $cond: {
+                        if: { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] },
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            $project: {
+                content: 1,
+                createdAt: 1,
+                updatedAt: 1,
+                likesCount: 1,
+                isLiked: 1,
+                "owner._id": 1,
+                "owner.username": 1,
+                "owner.fullname": 1,
+                "owner.avatar": 1
+            }
+        },
+        {
+            $sort: { createdAt: -1 }
+        }
+    ]);
+    res.status(200).json({
+        statuscode: 200,
+        message: 'User tweets fetched successfully',
+        tweets
+    });
+});
+
 export {
     createTweet,
     editTweet,
     deleteTweet,
     getTweets,
-    getTweetById
+    getTweetById,
+    getUserTweets
 }

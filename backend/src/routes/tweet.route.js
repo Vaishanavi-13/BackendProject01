@@ -4,7 +4,8 @@ import { createTweet,
     editTweet,
     deleteTweet,
     getTweets,
-    getTweetById } from '../controllers/tweet.controller.js';
+    getTweetById,
+    getUserTweets } from '../controllers/tweet.controller.js';
 
 const router = Router();
 
@@ -13,5 +14,6 @@ router.route('/editTweet/:id').put(verifyJWT, editTweet);
 router.route('/deleteTweet/:id').delete(verifyJWT, deleteTweet);
 router.route('/getTweets').get(verifyJWT, getTweets);
 router.route('/getTweet/:id').get(verifyJWT, getTweetById);
+router.route('/user/:userId').get(verifyJWT, getUserTweets);
 
 export default router;

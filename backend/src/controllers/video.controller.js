@@ -7,11 +7,17 @@ import apiError from '../utils/apiError.js';
 const addVideo = asyncHandler(async (req, res) => {
     const {title, description} = req.body;
 
-    const videoFilePath =  req.files ? req.files.video[0].path : null;
-    const thumbnailFilePath = req.files ? req.files.thumbnail[0].path : null;
+    const videoFilePath = req.files?.video?.[0]?.path;
+    const thumbnailFilePath = req.files?.thumbnail?.[0]?.path;
+
+    if (!videoFilePath) throw new apiError(400, "Video file is required");
+    if (!thumbnailFilePath) throw new apiError(400, "Thumbnail is required");
 
     const uploadVideoToCloudinary = await uploadToCloudinary(videoFilePath, 'video');
     const uploadThumbnailToCloudinary = await uploadToCloudinary(thumbnailFilePath, 'image');
+
+    if (!uploadVideoToCloudinary?.secure_url) throw new apiError(500, "Failed to upload video");
+    if (!uploadThumbnailToCloudinary?.secure_url) throw new apiError(500, "Failed to upload thumbnail");
 
     const viewsCount = 0;
 
@@ -21,7 +27,7 @@ const addVideo = asyncHandler(async (req, res) => {
         videoFile: uploadVideoToCloudinary.secure_url,
         thumbnail: uploadThumbnailToCloudinary.secure_url,
         owner: req.user._id,
-        duration: uploadVideoToCloudinary.duration,
+        duration: uploadVideoToCloudinary.duration || 0,
         views: viewsCount
     });
 
@@ -45,7 +51,7 @@ const deleteVideo = asyncHandler(async (req, res) => {
 
 const getVideos = asyncHandler(async (req, res) => {
 
-    const videos = await Video.find({owner : req.user._id}).populate('owner').exec();
+    const videos = await Video.find({}).populate('owner').exec();
 
     res.status(200).json({
         statuscode: 200,
@@ -82,6 +88,16 @@ const views = asyncHandler(async (req, res) => {
 
     video.views += 1;
     await video.save();
+
+    if (req.user) {
+        await User.findByIdAndUpdate(
+            req.user._id,
+            {
+                $addToSet: { watchHistory: video._id }
+            }
+        );
+    }
+
     res.status(200).json({
         statuscode: 200,
         message: 'Video view count incremented successfully',
@@ -89,12 +105,22 @@ const views = asyncHandler(async (req, res) => {
     });
 })
 
+const getUserVideos = asyncHandler(async (req, res) => {
+    const videos = await Video.find({owner: req.params.userId}).populate('owner').exec();
+    res.status(200).json({
+        statuscode: 200,
+        message: 'User videos fetched successfully',
+        videos
+    });
+});
+
 export {
     addVideo,
     deleteVideo,
     getVideos,
     getVideoById,
     viewVideo,
-    views
+    views,
+    getUserVideos
 }
     

@@ -7,7 +7,7 @@ const createSubscription = asyncHandler(async (req, res) => {
     const { channelId } = req.body;
     const sunscriberId = req.user._id;
 
-    const channel = await user.findById(channelId);
+    const channel = await User.findById(channelId);
     if(!channel) throw new apiError('Channel not found');
 
     const subscription = await Subscription.create({
@@ -90,6 +90,40 @@ const deleteSubscription = asyncHandler(async (req, res) => {
     })
 })
 
+const toggleSubscription = asyncHandler(async (req, res) => {
+    const { channelId } = req.params;
+    const subscriberId = req.user._id;
+
+    if (!channelId) throw new apiError(400, "Channel ID is required");
+
+    const channel = await User.findById(channelId);
+    if (!channel) throw new apiError(404, 'Channel not found');
+
+    const existingSubscription = await Subscription.findOne({
+        subscriber: subscriberId,
+        channel: channelId
+    });
+
+    if (existingSubscription) {
+        await Subscription.findByIdAndDelete(existingSubscription._id);
+        return res.status(200).json({
+            statuscode: 200,
+            message: 'Unsubscribed successfully',
+            subscribed: false
+        });
+    } else {
+        await Subscription.create({
+            subscriber: subscriberId,
+            channel: channelId
+        });
+        return res.status(201).json({
+            statuscode: 201,
+            message: 'Subscribed successfully',
+            subscribed: true
+        });
+    }
+});
+
 
 export {
     createSubscription,
@@ -97,5 +131,6 @@ export {
     getSubscriptionById,
     getSubscribers,
     getSubscriberById,
-    deleteSubscription
+    deleteSubscription,
+    toggleSubscription
 }
