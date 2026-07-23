@@ -1,21 +1,23 @@
 import axios from 'axios';
 
+const apiBaseUrl = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '');
+
 const api = axios.create({
-  baseURL: '/api/v1',
-  withCredentials: true, // Important for cookies
+  baseURL: apiBaseUrl,
+  withCredentials: true,
 });
 
-// Request Interceptor
 api.interceptors.request.use(
   (config) => {
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle 401 Unauthorized for token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -25,12 +27,15 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        await axios.post('/api/v1/users/refreshToken', {}, { withCredentials: true });
+        await api.post('/users/refreshToken', {}, { withCredentials: true });
         return api(originalRequest);
       } catch (refreshError) {
+        localStorage.removeItem('accessToken');
+        window.location.href = '/login';
         return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );
