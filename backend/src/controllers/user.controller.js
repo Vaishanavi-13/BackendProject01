@@ -8,6 +8,16 @@ import { Subscription } from "../models/subscription.model.js";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 
+const isProduction = process.env.NODE_ENV === "production";
+
+const getCookieOptions = () => ({
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+});
+
 const generateRefreshAndAccessToken = async(userId) =>{
     const user = await User.findById(userId);
 
@@ -114,10 +124,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
     const {accessToken, refreshToken} = await generateRefreshAndAccessToken(user._id);
 
-    const options = {
-        httpOnly: true,
-        secure: false
-    }
+    const options = getCookieOptions();
 
     const loggedUser = await User.findById(user._id)
     .select("-password -refreshToken");
@@ -153,10 +160,7 @@ const logoutUser = asyncHandler(async (req, res) => {
 
         )
 
-        const options = {
-        httpOnly: true,
-        secure: false
-    }
+        const options = getCookieOptions();
 
     return res
     .status(200)
@@ -185,10 +189,7 @@ const refreshAccess = asyncHandler(async (req,res) =>{
 
         if(incomingRefreshToken !== user.refreshToken) throw new apiError(401, "Invalid refresh token");
 
-        const options = {
-            httpOnly : true,
-            secure : false
-        }
+        const options = getCookieOptions();
 
         const {accessToken, refreshToken: newRefreshToken} = await generateRefreshAndAccessToken(user?._id);
 
