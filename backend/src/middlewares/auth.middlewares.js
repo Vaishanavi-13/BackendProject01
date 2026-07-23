@@ -12,7 +12,6 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
         if(!token) throw new apiError(401, "Access token is required");
 
         const decodedToken = jwt.verify(token , process.env.ACCESS_TOKEN_SECRET )
-        console.log(process.env.ACCESS_TOKEN_SECRET)
 
         const user = await User.findById(decodedToken?._id).select("-password -refreshToken");
 

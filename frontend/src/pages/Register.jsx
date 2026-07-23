@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/context/AuthContext';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import { FiVideo, FiUploadCloud } from 'react-icons/fi';
@@ -11,14 +11,18 @@ const Register = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const { register: registerUser, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [coverPreview, setCoverPreview] = useState(null);
+  const redirectTo = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : '/';
 
-  // If already logged in, redirect to home
+  // If already logged in, redirect to the originally requested page or home
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   const handleFileChange = (e, setPreview) => {
@@ -40,7 +44,7 @@ const Register = () => {
       if (data.coverImage[0]) formData.append('coverImage', data.coverImage[0]);
 
       await registerUser(formData);
-      navigate('/login');
+      navigate('/login', { state: { from: location.state?.from } });
     } catch (error) {
       console.error(error);
     } finally {
@@ -104,7 +108,7 @@ const Register = () => {
           <div className="pt-2">
             <label className="block text-sm font-medium text-yt-text-primary ml-1 mb-2">Avatar (Required)</label>
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-gray-800 overflow-hidden border border-gray-700 flex-shrink-0">
+              <div className="w-16 h-16 rounded-full bg-gray-800 overflow-hidden border border-gray-700 shrink-0">
                 {avatarPreview ? (
                   <img src={avatarPreview} alt="Avatar preview" className="w-full h-full object-cover" />
                 ) : (

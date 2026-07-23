@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/context/AuthContext';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import { FiVideo } from 'react-icons/fi';
@@ -11,18 +11,22 @@ const Login = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const { login, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const redirectTo = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : '/';
 
-  // If already logged in, redirect to home
+  // If already logged in, redirect to the originally requested page or home
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
       await login(data);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       console.error(error);
     } finally {

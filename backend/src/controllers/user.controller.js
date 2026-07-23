@@ -8,7 +8,7 @@ import { Subscription } from "../models/subscription.model.js";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction = process.env.NODE_ENV === "production" || process.env.RENDER === "true" || process.env.VERCEL === "1";
 
 const getCookieOptions = () => ({
     httpOnly: true,

@@ -1,19 +1,15 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { FiLoader } from 'react-icons/fi';
 
 const ProtectedRoute = () => {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
+  const location = useLocation();
 
-  if (loading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-yt-dark-bg text-white">
-        <FiLoader className="animate-spin text-youtube-red" size={48} />
-      </div>
-    );
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  return <Outlet />;
 };
 
 export default ProtectedRoute;

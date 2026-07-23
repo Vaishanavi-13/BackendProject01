@@ -13,14 +13,12 @@ const VideoPage = lazy(() => import('../pages/VideoPage'));
 const TweetsPage = lazy(() => import('../pages/TweetsPage'));
 
 const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-  if (loading) return <Loader />;
+  const { user } = useAuth();
   return user ? <Layout>{children}</Layout> : <Navigate to="/login" replace />;
 };
 
 const PublicRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-  if (loading) return <Loader />;
+  const { user } = useAuth();
   return user ? <Navigate to="/" replace /> : children;
 };
 

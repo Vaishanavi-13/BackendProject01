@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useContext } from 'react';
+import { createContext, useState, useContext } from 'react';
 import api from '@/api/axiosInstance';
 import toast from 'react-hot-toast';
 
@@ -6,30 +6,22 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // Fetch current user on mount
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const response = await api.get('/users/current-user');
-        setUser(response.data.data.user);
-      } catch (error) {
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUser();
-  }, []);
+  const [loading, setLoading] = useState(false);
 
   const login = async (data) => {
     try {
       const response = await api.post('/users/login', data);
-      setUser(response.data.data.user);
+      const accessToken = response?.data?.data?.accessToken;
+      if (accessToken) {
+        localStorage.setItem('accessToken', accessToken);
+      }
+
+      const loggedInUser = response?.data?.data?.user ?? null;
+      setUser(loggedInUser);
       toast.success(response.data.message);
       return response.data;
     } catch (error) {
+      setUser(null);
       toast.error(error.response?.data?.message || 'Login failed');
       throw error;
     }
@@ -51,15 +43,18 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await api.post('/users/logout');
-      setUser(null);
-      toast.success('Logged out successfully');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Logout failed');
+    } finally {
+      localStorage.removeItem('accessToken');
+      setUser(null);
+      setLoading(false);
+      toast.success('Logged out successfully');
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, isAuthenticated: Boolean(user), login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
