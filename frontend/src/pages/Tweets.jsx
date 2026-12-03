@@ -25,20 +25,15 @@ const Tweets = () => {
 
   const createTweetMutation = useMutation({
     mutationFn: async (newTweet) => {
-      // API call might hang because backend doesn't return response
-      // But we will send it anyway
       return api.post('/tweets/createTweet', { content: newTweet });
     },
     onSuccess: () => {
       setContent('');
-      queryClient.invalidateQueries(['tweets']);
+      queryClient.invalidateQueries({ queryKey: ['tweets'] });
       toast.success('Tweet posted successfully');
     },
-    onError: () => {
-      // Due to backend bug, it might time out or error
-      toast.error('Failed to post tweet. Backend might not have responded.');
-      setContent('');
-      queryClient.invalidateQueries(['tweets']);
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to post tweet');
     }
   });
 

@@ -8,7 +8,7 @@ const createSubscription = asyncHandler(async (req, res) => {
     const sunscriberId = req.user._id;
 
     const channel = await User.findById(channelId);
-    if(!channel) throw new apiError('Channel not found');
+    if(!channel) throw new apiError(404, 'Channel not found');
 
     const subscription = await Subscription.create({
         subscriber: sunscriberId,
@@ -40,7 +40,7 @@ const getSubscriptions = asyncHandler(async (req, res) => {
 const getSubscriptionById = asyncHandler(async (req, res) => {
 
     const subscription = await Subscription.findById(req.params.id).populate('channel').exec();
-    if(!subscription) throw new apiError('Subscription not found'); 
+    if(!subscription) throw new apiError(404, 'Subscription not found'); 
 
     res
     .status(200)
@@ -52,8 +52,8 @@ const getSubscriptionById = asyncHandler(async (req, res) => {
 });
 
 const getSubscribers = asyncHandler(async (req, res) => {
-    const subscribers = await Subscription.find({ channel: req.params.channelId }).populate('subscriber').exec();   
-    if(!subscribers) throw new apiError('Subscribers not found');
+    const subscribers = await Subscription.find({ channel: req.params.channelId || req.user._id }).populate('subscriber').exec();
+    if(!subscribers) throw new apiError(404, 'Subscribers not found');
 
     res
     .status(200)
@@ -66,7 +66,7 @@ const getSubscribers = asyncHandler(async (req, res) => {
 
 const getSubscriberById = asyncHandler(async (req, res) => {
     const subscriber = await Subscription.findById(req.params.id).populate('subscriber').exec();
-    if(!subscriber) throw new apiError('Subscriber not found');   
+    if(!subscriber) throw new apiError(404, 'Subscriber not found');   
     
     res
     .status(200)
@@ -80,7 +80,7 @@ const getSubscriberById = asyncHandler(async (req, res) => {
 
 const deleteSubscription = asyncHandler(async (req, res) => {
     const subscription = await Subscription.findByIdAndDelete(req.params.id).exec();
-    if(!subscription) throw new apiError('Subscription not found');
+    if(!subscription) throw new apiError(404, 'Subscription not found');
 
     res
     .status(200)

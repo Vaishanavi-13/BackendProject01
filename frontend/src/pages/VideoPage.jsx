@@ -189,6 +189,7 @@ const VideoPage = () => {
 
             {/* Comments Section */}
             <CommentSection videoId={videoId} owner={video.owner} />
+          </div>
 
           {/* Sidebar - Recommended Videos */}
           <div>

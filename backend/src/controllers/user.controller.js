@@ -30,122 +30,117 @@ const generateRefreshAndAccessToken = async(userId) =>{
     return {accessToken, refreshToken};
 }
 
-const register = asyncHandler(async (req,res) =>{
-        //steps:
-        //1.get data of user from a frontend
-        //2.validate the data
-        //3.Check user already exists or not
-        //4.if not then create new user and check for images , check for avatar
-        //5.create user object - create a document in database
-        //6. remove password and refresh Token from the response
-        //return the response to frontend
+const register = asyncHandler(async (req, res) => {
+    const { username, email, fullname, password } = req.body;
 
+    if ([username, email, fullname, password].some((field) => !field || String(field).trim() === "")) {
+        throw new apiError(400, "All fields are required");
+    }
 
-        //1.get data of user from a frontend
+    const normalizedUsername = username.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedFullname = fullname.trim();
 
-        const {username, email, fullname, password} = req.body;
-        console.log(req.body);
+    if (password.length < 6) {
+        throw new apiError(400, "Password must be at least 6 characters long");
+    }
 
-        if(
-            [username,email,fullname,password].some((field)=>
-                field ?.trim() === "")
-        ){
-            throw new apiError(400, "All fields are required");
-        }
+    const existingUser = await User.findOne({
+        $or: [{ email: normalizedEmail }, { username: normalizedUsername }]
+    });
 
-        const exitedUser = await User.findOne({ 
-            $or : [{ email }, { username}]
-        })
+    if (existingUser) {
+        throw new apiError(409, "This username or email already exists");
+    }
 
-        if(exitedUser) {
-            throw new apiError(409, "This username or mail already exists")
-        }
+    const avatarLocalFilePath = req.files?.avatar?.[0]?.path;
+    const coverImageLocalFilePath = req.files?.coverImage?.[0]?.path;
 
-         const avatarLocalFilePath = req.files?.avatar?.[0]?.path;
-         const coverImageLocalFilePath = req.files?.coverImage?.[0]?.path;
+    if (!avatarLocalFilePath) throw new apiError(400, "Avatar is required");
 
-        if(!avatarLocalFilePath) throw new apiError(400, "Avatar is required");
+    const avatar = await uploadToCloudinary(avatarLocalFilePath);
+    const coverImage = coverImageLocalFilePath ? await uploadToCloudinary(coverImageLocalFilePath) : null;
 
-        const avatar = await uploadToCloudinary(avatarLocalFilePath);
-        const coverImage = await uploadToCloudinary(coverImageLocalFilePath);
+    if (!avatar?.secure_url && !avatar?.url) {
+        throw new apiError(500, "Failed to upload avatar image");
+    }
 
-        if(!avatar) throw new apiError(400, "Avatar is required");
+    const userCreationInDB = await User.create({
+        username: normalizedUsername,
+        fullname: normalizedFullname,
+        avatar: avatar.secure_url || avatar.url,
+        coverImage: coverImage?.secure_url || coverImage?.url || "",
+        email: normalizedEmail,
+        password
+    });
 
-        const userCretionInDB = await User.create({
-            username: username.toLowerCase(),
-            fullname,
-            avatar: avatar.url,
-            coverImage : coverImage?.url || "",
-            email,
-            password
-        })
+    const checkUser = await User.findById(userCreationInDB._id)
+        .select("-password -refreshToken");
 
-        const checkUser = await User.findById(userCretionInDB._id)
-    .select("-password -refreshToken");
+    if (!checkUser) throw new apiError(500, "Something went wrong while registering a user");
 
-        if(!checkUser) throw new apiError(500, "Something Went wrong while registring a user")
-
-        return res.status(201).json(
-            new apiResponse(
+    return res.status(201).json(
+        new apiResponse(
             201,
             "User registered successfully",
             checkUser
-        )      
+        )
     );
-        
-})
+});
 
 const loginUser = asyncHandler(async (req, res) => {
+    const { identifier, email, username, password } = req.body;
 
-
-    // req body -> data
-    // username, email
-    // find user
-    //password check
-    // acess and refresh token generate
-    // send cookie to frontend
-
-    const {email, username, password} = req.body;
-
-    if (!(email || username)) {
+    const rawLogin = identifier || email || username;
+    if (!rawLogin || !String(rawLogin).trim()) {
         throw new apiError(400, "Email or username is required");
     }
 
+    if (!password) {
+        throw new apiError(400, "Password is required");
+    }
+
+    const normalizedLogin = String(rawLogin).trim().toLowerCase();
+    const queryConditions = [{ email: normalizedLogin }, { username: normalizedLogin }];
+
+    if (email && username && email.trim().toLowerCase() !== username.trim().toLowerCase()) {
+        queryConditions.push(
+            { email: email.trim().toLowerCase() },
+            { username: username.trim().toLowerCase() }
+        );
+    }
+
     const user = await User.findOne({
-        $or: [{email}, {username}]
-    })
+        $or: queryConditions
+    });
 
-    if(!user) throw new apiError(404, "User not found");
-
+    if (!user) throw new apiError(404, "User not found");
 
     const isPasswordValid = await user.isPasswordMatch(password);
 
-    if(!isPasswordValid) throw new apiError(401, "Invalid password");
+    if (!isPasswordValid) throw new apiError(401, "Invalid credentials");
 
-    const {accessToken, refreshToken} = await generateRefreshAndAccessToken(user._id);
+    const { accessToken, refreshToken } = await generateRefreshAndAccessToken(user._id);
 
     const options = getCookieOptions();
 
     const loggedUser = await User.findById(user._id)
-    .select("-password -refreshToken");
-
+        .select("-password -refreshToken");
 
     return res
-    .status(200)
-    .cookie("refreshToken", refreshToken, options)
-    .cookie("accessToken", accessToken, options)
-    .json(
-        {
-            satuscode : 200,
-            data : {
-            user : loggedUser, accessToken, refreshToken
+        .status(200)
+        .cookie("refreshToken", refreshToken, options)
+        .cookie("accessToken", accessToken, options)
+        .json({
+            statuscode: 200,
+            data: {
+                user: loggedUser,
+                accessToken,
+                refreshToken
             },
             message: "User logged in successfully"
-        }
-
-    )
-
-})
+        });
+});
 
 const logoutUser = asyncHandler(async (req, res) => {
 
@@ -176,68 +171,68 @@ const logoutUser = asyncHandler(async (req, res) => {
 
 })
 
-const refreshAccess = asyncHandler(async (req,res) =>{
-    const incomingRefreshToken = await req.cookies.refreshToken || req.body.refreshToken
+const refreshAccess = asyncHandler(async (req, res) => {
+    const incomingRefreshToken =
+        req.cookies?.refreshToken ||
+        req.body?.refreshToken ||
+        req.header("Authorization")?.replace("Bearer ", "");
 
-    if(!incomingRefreshToken) throw new apiError(401, "Unaithorised Access");
+    if (!incomingRefreshToken) throw new apiError(401, "Unauthorized Access");
 
-    try{
-
-        const decodedToken = await jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+    try {
+        const decodedToken = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
 
         const user = await User.findById(decodedToken?._id);
 
-        if(incomingRefreshToken !== user.refreshToken) throw new apiError(401, "Invalid refresh token");
+        if (!user || incomingRefreshToken !== user.refreshToken) {
+            throw new apiError(401, "Invalid refresh token");
+        }
 
         const options = getCookieOptions();
 
-        const {accessToken, refreshToken: newRefreshToken} = await generateRefreshAndAccessToken(user?._id);
+        const { accessToken, refreshToken: newRefreshToken } = await generateRefreshAndAccessToken(user._id);
 
         return res.status(200)
-        .cookie("refreshToken", newRefreshToken, options) 
-        .cookie("accessToken", accessToken, options)
-        .json(
-            {
-                statuscode : 200,
-                data : {
-                    accessToken, refreshToken : newRefreshToken
+            .cookie("refreshToken", newRefreshToken, options)
+            .cookie("accessToken", accessToken, options)
+            .json({
+                statuscode: 200,
+                data: {
+                    accessToken,
+                    refreshToken: newRefreshToken
                 },
-
-                message : "Access token refreshed successfully",
-            }
-        )
-
-
-    }catch(error){
-            throw new apiError(401, error ?. message || "Invalid Refresh Token")
+                message: "Access token refreshed successfully",
+            });
+    } catch (error) {
+        throw new apiError(401, error?.message || "Invalid Refresh Token");
     }
-})
+});
 
-const changeCurrentPassword = asyncHandler(async (req,res) =>{
-    const {oldPassword , newPassword} = req.body;
+const changeCurrentPassword = asyncHandler(async (req, res) => {
+    const { oldPassword, newPassword } = req.body;
 
-   const user = await User.findById(req.user._id);
-   if(!user) throw new apiError(404, "User not found");
+    if (!oldPassword || !newPassword) {
+        throw new apiError(400, "Old and new passwords are required");
+    }
+    if (newPassword.length < 6) {
+        throw new apiError(400, "New password must be at least 6 characters long");
+    }
 
-   const isPasswordCorrect = await user.isPasswordMatch(oldPassword);
-    if(!isPasswordCorrect ) throw new apiError(401, "Old password is incorrect");
+    const user = await User.findById(req.user._id);
+    if (!user) throw new apiError(404, "User not found");
+
+    const isPasswordCorrect = await user.isPasswordMatch(oldPassword);
+    if (!isPasswordCorrect) throw new apiError(401, "Old password is incorrect");
 
     user.password = newPassword;
-    await user.save({validateBeforeSave: false})
+    await user.save({ validateBeforeSave: false });
 
     return res
-    .status(200)
-    .json(
-        new apiResponse({
-            statuscode : 200,
-        data : {
-            user : user
-        },
-        message : "Password changed successfully" 
-        })
-    )
-
-})
+        .status(200)
+        .json(
+            new apiResponse(200, "Password changed successfully", {})
+        );
+});
 
 const getCurrentUser = asyncHandler(async (req, res) => {
     return res
@@ -252,29 +247,32 @@ const getCurrentUser = asyncHandler(async (req, res) => {
 })
 
 const updateUserAccount = asyncHandler(async (req, res) => {
-    
-    const {fullname, email} = req.body
+    const { fullname, email } = req.body;
 
-    if(!(fullname || email)) throw new apiError(400, "Fullname or email is required");
+    if (!fullname?.trim() && !email?.trim()) {
+        throw new apiError(400, "Fullname or email is required");
+    }
+
+    const updates = {};
+    if (fullname?.trim()) updates.fullname = fullname.trim();
+    if (email?.trim()) updates.email = email.trim().toLowerCase();
 
     const user = await User.findByIdAndUpdate(
         req.user?._id,
-        { fullname, email },
+        updates,
         { new: true }
-    ).select("-password -refreshToken")
+    ).select("-password -refreshToken");
 
     return res
-    .status(200)
-    .json({
-        statuscode : 200,
-        data : {
-            fullname,
-            email
-        },
-        message : "User account updated successfully"
-    })
-   
-})
+        .status(200)
+        .json({
+            statuscode: 200,
+            data: {
+                user
+            },
+            message: "User account updated successfully"
+        });
+});
 
 const updateAvatar = asyncHandler(async (req,res) => {
     const avatarLocalPath = req.file?.path
@@ -369,12 +367,12 @@ const getChannelProfile = asyncHandler(async (req, res) => {
                 },
                 isSubscribed: {
                     $cond: {
-                        if: {
+                        if: req.user?._id ? {
                             $in: [
                                 req.user._id,
                                 "$subscribers.subscriber"
                             ]
-                        },
+                        } : false,
                         then: true,
                         else: false
                     }

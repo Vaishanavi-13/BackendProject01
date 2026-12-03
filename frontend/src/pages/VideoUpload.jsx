@@ -32,13 +32,13 @@ const VideoUpload = () => {
     setIsLoading(true);
     try {
       const formData = new FormData();
-      formData.append('title', data.title);
-      formData.append('description', data.description);
-      formData.append('video', data.videoFile[0]);
-      formData.append('thumbnail', data.thumbnailFile[0]);
+      formData.append('title', data.title.trim());
+      formData.append('description', data.description.trim());
+      if (data.videoFile?.[0]) formData.append('video', data.videoFile[0]);
+      if (data.thumbnailFile?.[0]) formData.append('thumbnail', data.thumbnailFile[0]);
 
       await api.post('/videos/addVideo', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 300000,
       });
       
       toast.success('Video uploaded successfully!');

@@ -1,7 +1,7 @@
 import {Router} from "express";
 import {upload} from "../middlewares/multer.middlewares.js";
 import { register,loginUser,logoutUser,refreshAccess,changeCurrentPassword,updateUserAccount,updateAvatar,updateCoverImage,getChannelProfile,getWatchHistory,getCurrentUser } from "../controllers/user.controller.js";
-import { verifyJWT } from "../middlewares/auth.middlewares.js";
+import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middlewares.js";
 
 
 const router = Router();
@@ -34,7 +34,7 @@ router.route("/avatar").patch(verifyJWT,upload.single('avatar'), updateAvatar);
 
 router.route("/coverImage").patch(verifyJWT, upload.single('coverImage'),updateCoverImage);
 
-router.route("/c/:username").get(verifyJWT, getChannelProfile);
+router.route("/c/:username").get(optionalVerifyJWT, getChannelProfile);
 
 router.route("/get-Watch-History").get(verifyJWT, getWatchHistory);
 

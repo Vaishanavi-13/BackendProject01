@@ -44,7 +44,7 @@ const addVideoToPlaylist = asyncHandler(async (req, res) => {
     const { videoId } = req.body;
     const playlist = await Playlist.findById(req.params.playlistId).exec();
     if (!playlist) {
-        throw new apiError('Playlist not found');
+        throw new apiError(404, 'Playlist not found');
     }
     playlist.videos.push(videoId);
     await playlist.save();
@@ -55,7 +55,7 @@ const removeVideoFromPlaylist = asyncHandler(async (req, res) => {
     const { videoId } = req.body;
     const playlist = await Playlist.findById(req.params.playlistId).exec();
     if (!playlist) {
-        throw new apiError('Playlist not found');
+        throw new apiError(404, 'Playlist not found');
     }
     playlist.videos = playlist.videos.filter(video => video.toString() !== videoId);
     await playlist.save();

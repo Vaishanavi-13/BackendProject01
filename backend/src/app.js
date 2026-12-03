@@ -6,18 +6,28 @@ import apiError from "./utils/apiError.js";
 const app = express();
 app.set('trust proxy', 1);
 
+const configuredOrigins = (process.env.ORIGIN_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const allowAnyOrigin = configuredOrigins.includes('*');
+
 const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000',
   'https://streamly-6w93.vercel.app',
   'https://streamly-psi-one.vercel.app',
-  process.env.ORIGIN_URL
-].filter(Boolean);
+  ...configuredOrigins.filter((origin) => origin !== '*'),
+];
+
+const isLocalDevOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowAnyOrigin || allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
       callback(null, true);
       return;
     }

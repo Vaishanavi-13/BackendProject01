@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/api/axiosInstance';
 import { subscriptionApi } from '@/api/subscriptionApi';
@@ -152,13 +152,13 @@ const ChannelProfile = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {videos?.length > 0 ? (
               videos.map(video => (
-                <div key={video._id} className="flex flex-col gap-2 cursor-pointer group">
+                <Link key={video._id} to={`/watch/${video._id}`} className="flex flex-col gap-2 cursor-pointer group">
                   <div className="w-full aspect-video rounded-xl overflow-hidden bg-gray-800">
-                    <img src={video.thumbnail} alt={video.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                    <img src={video.thumbnail} alt={video.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                   </div>
-                  <h3 className="text-white font-semibold line-clamp-2">{video.title}</h3>
-                  <p className="text-gray-400 text-sm">{video.views} views</p>
-                </div>
+                  <h3 className="text-white font-semibold line-clamp-2 group-hover:text-blue-400 transition-colors">{video.title}</h3>
+                  <p className="text-gray-400 text-sm">{video.views || 0} views</p>
+                </Link>
               ))
             ) : (
               <p className="text-gray-500 text-center py-12 col-span-full">No videos found.</p>

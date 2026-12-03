@@ -36,12 +36,12 @@ const Register = () => {
     setIsLoading(true);
     try {
       const formData = new FormData();
-      formData.append('username', data.username);
-      formData.append('email', data.email);
-      formData.append('fullname', data.fullname);
+      formData.append('username', data.username.trim());
+      formData.append('email', data.email.trim());
+      formData.append('fullname', data.fullname.trim());
       formData.append('password', data.password);
-      if (data.avatar[0]) formData.append('avatar', data.avatar[0]);
-      if (data.coverImage[0]) formData.append('coverImage', data.coverImage[0]);
+      if (data.avatar?.[0]) formData.append('avatar', data.avatar[0]);
+      if (data.coverImage?.[0]) formData.append('coverImage', data.coverImage[0]);
 
       await registerUser(formData);
       navigate('/login', { state: { from: location.state?.from } });

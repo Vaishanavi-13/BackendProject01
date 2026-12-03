@@ -5,50 +5,53 @@ import apiError from '../utils/apiError.js';
 import mongoose from 'mongoose';
 
 const createTweet = asyncHandler(async (req, res) => {
-    const {content} = req.body;
+    const { content } = req.body;
+    if (!content?.trim()) {
+        throw new apiError(400, 'Tweet content is required');
+    }
 
     const owner = await User.findById(req.user._id);
-    if(!owner) throw new apiError('User not found');
+    if (!owner) throw new apiError(404, 'User not found');
 
     const tweet = await Tweet.create({
-        content,
-        owner : req.user._id
+        content: content.trim(),
+        owner: req.user._id
     });
 
     res.status(201).json({
-        statuscode : 201, 
+        statuscode: 201,
         message: 'Tweet created successfully',
         tweet
     });
 });
 
 const editTweet = asyncHandler(async (req, res) => {
-    const {content} = req.body;
-    const tweet = await Tweet.findByIdAndUpdate(req.params.id , {content}, {new : true})
+    const { content } = req.body;
+    const tweet = await Tweet.findByIdAndUpdate(req.params.id, { content }, { new: true });
 
-    if(!tweet) throw new apiError('Tweet not found');
+    if (!tweet) throw new apiError(404, 'Tweet not found');
 
     res
-    .status(200)
-    .json({
-        statuscode : 200, 
-        message: 'Tweet updated successfully',
-        tweet
-    });
-})
+        .status(200)
+        .json({
+            statuscode: 200,
+            message: 'Tweet updated successfully',
+            tweet
+        });
+});
 
 const deleteTweet = asyncHandler(async (req, res) => {
     const tweet = await Tweet.findByIdAndDelete(req.params.id);
-    if(!tweet) throw new apiError('Tweet not found');
+    if (!tweet) throw new apiError(404, 'Tweet not found');
 
     res
-    .status(200)
-    .json({
-        statuscode : 200, 
-        message: 'Tweet deleted successfully',
-        tweet
-    });
-})
+        .status(200)
+        .json({
+            statuscode: 200,
+            message: 'Tweet deleted successfully',
+            tweet
+        });
+});
 
 const getTweets = asyncHandler(async (req, res) => {
     const userId = req.user?._id;
@@ -77,7 +80,7 @@ const getTweets = asyncHandler(async (req, res) => {
                 likesCount: { $size: "$likes" },
                 isLiked: {
                     $cond: {
-                        if: { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] },
+                        if: userId ? { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] } : false,
                         then: true,
                         else: false
                     }
@@ -156,7 +159,7 @@ const getUserTweets = asyncHandler(async (req, res) => {
                 likesCount: { $size: "$likes" },
                 isLiked: {
                     $cond: {
-                        if: { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] },
+                        if: userId ? { $in: [new mongoose.Types.ObjectId(userId), "$likes.likeBy"] } : false,
                         then: true,
                         else: false
                     }

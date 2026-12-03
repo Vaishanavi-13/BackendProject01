@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
-import { FiVideo } from 'react-icons/fi';
+import { FiVideo, FiEye, FiEyeOff } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 
 const Login = () => {
@@ -13,6 +13,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const redirectTo = location.state?.from?.pathname
     ? `${location.state.from.pathname}${location.state.from.search || ''}`
     : '/';
@@ -25,7 +26,12 @@ const Login = () => {
   const onSubmit = async (data) => {
     setIsLoading(true);
     try {
-      await login(data);
+      const identifier = data.email.trim();
+      await login({
+        identifier,
+        email: identifier,
+        password: data.password,
+      });
       navigate(redirectTo, { replace: true });
     } catch (error) {
       console.error(error);
@@ -63,13 +69,24 @@ const Login = () => {
             error={errors.email?.message}
           />
 
-          <Input
-            label="Password"
-            type="password"
-            placeholder="••••••••"
-            {...register('password', { required: 'Password is required' })}
-            error={errors.password?.message}
-          />
+          <div className="relative">
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="••••••••"
+              className="pr-10"
+              {...register('password', { required: 'Password is required' })}
+              error={errors.password?.message}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3 top-9 text-gray-400 hover:text-gray-200"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+            </button>
+          </div>
           
           <Button 
             type="submit" 

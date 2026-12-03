@@ -7,7 +7,7 @@ const userSchema = new Schema(
     {
         username: {
             type : String,
-            requiresd : true,
+            required : true,
             unique : true,
             lowercase : true,
             trim : true,
@@ -28,16 +28,16 @@ const userSchema = new Schema(
         },
         avatar: {
             type : String, //Claudinary URL of the image
-            requored : true
+            required : true
         
         },
         coverImage: {
             type : String, //Claudinary URL of the image
         },
-        watchHistory: {
+        watchHistory: [{
             type: Schema.Types.ObjectId,
-            ref : "Video"
-        },
+            ref: "Video"
+        }],
         password : {
             type : String,
             required : [true, "Password is required"],
@@ -50,17 +50,13 @@ const userSchema = new Schema(
     },{timestamps : true}
 )
 
-userSchema.pre("save", async function(next){
-    if(!this.isModified("password")) return
-        //if password is not modified then move to next middleware;
+userSchema.pre("save", async function(){
+    if(!this.isModified("password")) return;
 
-    this.password = await bcrypt.hash(this.password, 10)
-
-   
-
+    this.password = await bcrypt.hash(this.password, 10);
 })
 
-//custom mrthods
+//custom methods
 
 userSchema.methods.isPasswordMatch = async function(password){
     return await bcrypt.compare(password, this.password)

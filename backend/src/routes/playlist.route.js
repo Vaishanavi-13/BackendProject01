@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { verifyJWT } from '../middlewares/auth.middlewares.js';
+import { verifyJWT, optionalVerifyJWT } from '../middlewares/auth.middlewares.js';
 import { createPlaylist,
     getPlaylists,
     getPlaylistById,
@@ -18,6 +18,6 @@ router.route('/updatePlaylist/:id').put(verifyJWT, updatePlaylistNameAndDescript
 router.route('/addVideoToPlaylist/:playlistId').post(verifyJWT, addVideoToPlaylist);
 router.route('/removeVideoFromPlaylist/:playlistId').delete(verifyJWT, removeVideoFromPlaylist);
 router.route('/deletePlaylist/:id').delete(verifyJWT, deletePlaylist);
-router.route('/user/:userId').get(verifyJWT, getUserPlaylists);
+router.route('/user/:userId').get(optionalVerifyJWT, getUserPlaylists);
 
 export default router;
